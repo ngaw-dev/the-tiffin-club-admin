@@ -123,9 +123,11 @@ export function useServerTableQuery({
   }, [state, search, filterKeys]);
 
   // Debounced search joins the state (and resets to page 1).
+  const searchRef = useRef(search);
+  searchRef.current = search;
   useEffect(() => {
-    setState((prev) => (prev.search === search ? prev : { ...prev, search, page: 1 }));
-  }, [search]);
+    setState((prev) => (prev.search === searchRef.current ? prev : { ...prev, search: searchRef.current, page: 1 }));
+  }, [rawSearch]);
 
   // Back/forward re-reads the URL.
   useEffect(() => {

@@ -61,9 +61,16 @@ export function useServerTableQuery({
   defaultSortDirection = 'asc',
   defaultPerPage = 15,
 }: UseServerTableQueryOptions) {
+  // Stabilize the options: callers pass inline literals (filterKeys: [...]),
+  // and unstable identities would re-run every effect depending on them.
+  const filterKeysKey = filterKeys.join('\n');
+  const filterKeysRef = useRef(filterKeys);
+  filterKeysRef.current = filterKeysKey.split('\n');
+  const stableFilterKeys = filterKeysRef.current;
+
   const readState = useCallback((): ServerTableState => {
     const filters: Record<string, string> = {};
-    for (const key of filterKeys) filters[key] = readParam(key);
+    for (const key of stableFilterKeys) filters[key] = readParam(key);
     const sortParam = readParam('sort');
     const isDesc = sortParam.startsWith('-');
     const sortField = isDesc ? sortParam.slice(1) : sortParam;
@@ -77,7 +84,7 @@ export function useServerTableQuery({
       page: pageParam ? Math.max(1, parseInt(pageParam, 10) || 1) : 1,
       perPage: perPageParam ? parseInt(perPageParam, 10) || defaultPerPage : defaultPerPage,
     };
-  }, [filterKeys, defaultSortField, defaultSortDirection, defaultPerPage]);
+  }, [stableFilterKeys, defaultSortField, defaultSortDirection, defaultPerPage]);
 
   const defaults = useMemo(
     () => ({
@@ -88,7 +95,10 @@ export function useServerTableQuery({
     [defaultSortField, defaultSortDirection, defaultPerPage]
   );
 
-  const [state, setState] = useState<ServerTableState>(readState);
+  const [state, setStateRaw] = useState<ServerTableState>(readState);
+  const setState = useCallback((action: React.SetStateAction<ServerTableState>) => {
+    setStateRaw(action);
+  }, []);
   const [rawSearch, setRawSearch] = useState(() => readState().search);
   const search = useDebounce(rawSearch, 300);
 
@@ -105,7 +115,7 @@ export function useServerTableQuery({
     }
     const searchParams = new URLSearchParams(window.location.search);
     searchParams.delete('q');
-    for (const key of filterKeys) searchParams.delete(key);
+    for (const key of stableFilterKeys) searchParams.delete(key);
     searchParams.delete('sort');
     searchParams.delete('page');
     searchParams.delete('per_page');
@@ -119,8 +129,11 @@ export function useServerTableQuery({
     if (state.page > 1) searchParams.set('page', String(state.page));
     if (state.perPage !== defaultsRef.current.perPage) searchParams.set('per_page', String(state.perPage));
     const qs = searchParams.toString();
-    window.history.replaceState(null, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
-  }, [state, search, filterKeys]);
+    const url = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    if (url !== window.location.pathname + window.location.search) {
+      window.history.replaceState(null, '', url);
+    }
+  }, [state, stableFilterKeys]);
 
   // Debounced search joins the state (and resets to page 1).
   const searchRef = useRef(search);

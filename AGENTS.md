@@ -1,3 +1,10 @@
+# Dev credentials
+
+Local admin login for the API (`POST /api/v1/admin/login`):
+
+- Username: `staff@admin.com`
+- Password: `password`
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

@@ -8,6 +8,9 @@ Sanctum personal access tokens. Access is limited to the staff email allowlist (
 
 ```
 POST /api/v1/admin/login      { "email": "...", "password": "..." }  → { "data": { "token": "1|...", "user": { "name", "email" } } }
+```
+
+Local test account: `staff@admin.com` / `password`.
 POST /api/v1/admin/logout     (Bearer token)                        → deletes the current token
 ```
 

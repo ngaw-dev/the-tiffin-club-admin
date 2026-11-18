@@ -30,7 +30,9 @@ export default function LoginPage() {
       saveSession(data.token, data.user);
       router.replace("/");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      toast.error(
+        err instanceof ApiError ? err.message : "Something went wrong. Please try again.",
+      );
     } finally {
       setBusy(false);
     }

@@ -31,7 +31,11 @@ export type RecordPaymentFormProps = {
   onRecorded?: () => void;
 };
 
-export function RecordPaymentForm({ orderId, initialAmount = "", onRecorded }: RecordPaymentFormProps) {
+export function RecordPaymentForm({
+  orderId,
+  initialAmount = "",
+  onRecorded,
+}: RecordPaymentFormProps) {
   const [orderIdInput, setOrderIdInput] = useState("");
   const [amount, setAmount] = useState(initialAmount);
   const [busy, setBusy] = useState(false);

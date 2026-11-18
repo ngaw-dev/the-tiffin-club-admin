@@ -144,55 +144,66 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Today at a glance: the menu, the ordering window, open orders, and payments taken.
-        </p>
+        <p className="text-muted-foreground text-sm tabular-nums">{today}</p>
       </div>
+      <p className="text-muted-foreground -mt-4 text-sm">
+        Today at a glance: the menu, the ordering window, open orders, and payments taken.
+      </p>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <CardDescription>Open orders</CardDescription>
-            <ClipboardList className="text-muted-foreground size-4" />
-          </CardHeader>
-          <CardContent>
+      {/* Service strip: the four glanceables as figures and labels, one per column. */}
+      <Card>
+        <CardContent className="grid gap-6 px-6 py-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:px-0 lg:py-0 lg:divide-x lg:divide-border">
+          {/* Open orders */}
+          <div className="flex min-w-0 flex-col gap-1 lg:px-6 lg:py-5">
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <ClipboardList className="size-4" aria-hidden /> Open orders
+            </p>
             {ordersError !== null ? (
-              <p className="text-sm text-destructive">{ordersError}</p>
+              <p className="text-destructive text-sm">{ordersError}</p>
             ) : openCounts === null ? (
               <Skeleton className="h-8 w-16" />
             ) : (
               <>
                 <p className="text-2xl font-bold tabular-nums">{openTotal}</p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  Confirmed {openCounts[0]} · Ready {openCounts[1]} · Out {openCounts[2]}
+                <p className="text-muted-foreground grid grid-cols-3 gap-2 text-sm tabular-nums [&>span]:whitespace-nowrap">
+                  <span>
+                    <span className="font-medium text-foreground">{openCounts[0]}</span> confirmed
+                  </span>
+                  <span>
+                    <span className="font-medium text-foreground">{openCounts[1]}</span> ready
+                  </span>
+                  <span>
+                    <span className="font-medium text-foreground">{openCounts[2]}</span> out
+                  </span>
                 </p>
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
 
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <CardDescription>Ordering window</CardDescription>
-            <CalendarClock className="text-muted-foreground size-4" />
-          </CardHeader>
-          <CardContent>
+          {/* Ordering window */}
+          <div className="flex min-w-0 flex-col gap-1 lg:px-6 lg:py-5">
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <CalendarClock className="size-4" aria-hidden /> Ordering window
+            </p>
             {settingsError !== null && menu?.cutoff_time == null ? (
-              <p className="text-sm text-destructive">{settingsError}</p>
+              <p className="text-destructive text-sm">{settingsError}</p>
             ) : settings === null && menu?.cutoff_time == null ? (
               <Skeleton className="h-8 w-40" />
             ) : cutoff === null ? (
               <p className="text-2xl font-bold">No cutoff set</p>
             ) : (
               <>
-                <p className="flex items-center gap-2 text-2xl font-bold">
+                <p className="text-2xl font-bold tabular-nums">
                   <Badge variant={orderingOpen ? "default" : "secondary"}>
-                    {orderingOpen ? `Open · orders close ${cutoff}` : `Closed · cutoff ${cutoff}`}
-                  </Badge>
+                    {orderingOpen ? "Open" : "Closed"}
+                  </Badge>{" "}
+                  <span className="text-muted-foreground text-base font-medium tabular-nums">
+                    closes {cutoff}
+                  </span>
                 </p>
-                <p className="text-muted-foreground mt-1 text-sm">
+                <p className="text-muted-foreground text-sm tabular-nums">
                   {settings?.pickup_start_time && settings?.pickup_end_time
                     ? `Pickup ${settings.pickup_start_time}–${settings.pickup_end_time}.`
                     : "Pickup times not set."}
@@ -200,85 +211,113 @@ export default function DashboardPage() {
                 </p>
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
 
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <CardDescription>Payments today</CardDescription>
-            <CreditCard className="text-muted-foreground size-4" />
-          </CardHeader>
-          <CardContent>
+          {/* Payments today */}
+          <div className="flex min-w-0 flex-col gap-1 lg:px-6 lg:py-5">
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <CreditCard className="size-4" aria-hidden /> Payments today
+            </p>
             {paymentsError !== null ? (
-              <p className="text-sm text-destructive">{paymentsError}</p>
+              <p className="text-destructive text-sm">{paymentsError}</p>
             ) : paymentsTotal === null ? (
               <Skeleton className="h-8 w-24" />
             ) : (
               <>
                 <p className="text-2xl font-bold tabular-nums">{formatNzd(paymentsTotal)}</p>
-                <p className="text-muted-foreground mt-1 text-sm">
+                <p className="text-muted-foreground text-sm">
                   {paymentsCount} payment{paymentsCount === 1 ? "" : "s"} recorded today.
                 </p>
               </>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </div>
 
+          {/* Menu state: the fourth glanceable, so the strip answers everything at once. */}
+          <div className="flex min-w-0 flex-col gap-1 lg:px-6 lg:py-5">
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <UtensilsCrossed className="size-4" aria-hidden /> Today&apos;s menu
+            </p>
+            {menuError !== null ? (
+              <p className="text-destructive text-sm">{menuError}</p>
+            ) : menu === null ? (
+              <Skeleton className="h-8 w-24" />
+            ) : (
+              <>
+                <p className="text-2xl font-bold">
+                  <Badge variant={isMenuPublished(menu) ? "default" : "secondary"}>
+                    {isMenuPublished(menu) ? "Published" : "Draft"}
+                  </Badge>
+                </p>
+                <p className="text-muted-foreground text-sm tabular-nums">
+                  {menu.items.length} item{menu.items.length === 1 ? "" : "s"}, cutoff{" "}
+                  {menu.cutoff_time ?? "global setting"}
+                </p>
+              </>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Signature: today's menu as a ledger. The main carries the card; extras sit as a ruled price list. */}
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <UtensilsCrossed className="text-muted-foreground size-5" />
-              <CardTitle>Today&apos;s menu</CardTitle>
-            </div>
+            <CardTitle>Today&apos;s menu</CardTitle>
             {menu !== null && (
               <Badge variant={isMenuPublished(menu) ? "default" : "secondary"}>
                 {isMenuPublished(menu) ? "Published" : "Draft"}
               </Badge>
             )}
           </div>
-          <CardDescription>
+          <CardDescription className="tabular-nums">
             {menu !== null ? `${today} · cutoff ${menu.cutoff_time ?? "global setting"}` : today}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {menuError !== null ? (
-            <p className="text-sm text-destructive">{menuError}</p>
+            <p className="text-destructive text-sm">{menuError}</p>
           ) : menu === null ? (
             <div className="flex flex-col gap-2">
-              <Skeleton className="h-6 w-64" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-7 w-72" />
+              <Skeleton className="h-4 w-full max-w-md" />
+              <Skeleton className="h-4 w-3/4 max-w-md" />
             </div>
           ) : (
             <>
               {main === null ? (
-                <p className="text-sm text-muted-foreground">No main set for today&apos;s menu.</p>
+                <p className="text-muted-foreground text-sm">No main set for today&apos;s menu.</p>
               ) : (
-                <div className="flex flex-col gap-1">
-                  <p className="font-medium">
-                    {main.name} · {formatNzd(main.price)}
-                  </p>
-                  {main.description && (
-                    <p className="text-sm text-muted-foreground">{main.description}</p>
-                  )}
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="text-xl font-semibold">{main.name}</p>
+                    {main.description && (
+                      <p className="text-muted-foreground text-sm">{main.description}</p>
+                    )}
+                  </div>
+                  <p className="text-2xl font-bold tabular-nums">{formatNzd(main.price)}</p>
                 </div>
               )}
               {extras.length > 0 ? (
-                <ul className="flex flex-col gap-1">
+                <ul className="flex flex-col">
                   {extras.map((extra) => (
-                    <li key={extra.id} className="text-sm">
-                      <span className="font-medium">{extra.name}</span>{" "}
-                      <span className="text-muted-foreground">· {formatNzd(extra.price)}</span>
-                      {extra.description && (
-                        <span className="text-muted-foreground"> — {extra.description}</span>
-                      )}
+                    <li
+                      key={extra.id}
+                      className="flex items-baseline justify-between gap-4 border-t border-border py-2 first:border-t-0"
+                    >
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-sm">{extra.name}</span>
+                        {extra.description && (
+                          <span className="text-muted-foreground text-sm">{extra.description}</span>
+                        )}
+                      </div>
+                      <span className="text-muted-foreground text-sm tabular-nums">
+                        {formatNzd(extra.price)}
+                      </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">No extras on today&apos;s menu.</p>
+                <p className="text-muted-foreground text-sm">No extras on today&apos;s menu.</p>
               )}
             </>
           )}

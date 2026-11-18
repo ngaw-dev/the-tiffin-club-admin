@@ -98,6 +98,8 @@ export default function PaymentsPage() {
       {
         accessorKey: "customer",
         header: "Customer",
+        // Not a sortable column on the API (only paid_at, amount, order_id)
+        enableSorting: false,
         cell: ({ row }) =>
           row.original.customer ? (
             <Link
@@ -125,6 +127,8 @@ export default function PaymentsPage() {
       {
         accessorKey: "method",
         header: "Method",
+        // Not a sortable column on the API (only paid_at, amount, order_id)
+        enableSorting: false,
         cell: ({ row }) => (
           <Badge variant="secondary" className="capitalize">
             {row.original.method}

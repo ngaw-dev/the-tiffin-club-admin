@@ -1,14 +1,28 @@
 // app/(admin)/settings/page.tsx
+/* Hallmark · shape: app screen · genre: modern-minimal (inferred) · theme: brand (locked DESIGN.md)
+ * redesign: full · scope: app · contrast: pass · v2.0.0
+ * waive 26a: focus-visible rings live in the shadcn primitives (button.tsx, input.tsx,
+ *   textarea.tsx) per DESIGN.md's component source of truth; this file composes them.
+ * waive 26b: :disabled styling likewise lives in button.tsx (disabled:opacity-50). */
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { CircleAlert, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { api, ApiError } from "@/lib/api";
 
 /** GET /settings — same shape as the public settings endpoint. */
@@ -24,9 +38,7 @@ type Settings = {
   pickup_map_url: string;
 };
 
-/** The only keys PUT /settings accepts; nothing else is ever sent. */
-/** The only keys PUT /settings accepts (see SettingsPayload below); nothing else is ever sent. */
-/** PUT /settings payload — exactly the known keys. */
+/** PUT /settings payload — exactly the known keys; nothing else is ever sent. */
 type SettingsPayload = {
   delivery_suburbs: string[];
   order_cutoff_time: string | null;
@@ -137,42 +149,42 @@ export default function SettingsPage() {
     label: string,
     type: string,
     props: { placeholder?: string; autoComplete?: string } = {},
+    helper?: string,
   ) {
     const error = fieldError(key);
+    const fieldId = `settings-${key}`;
     return (
       <div className="flex flex-col gap-2">
-        <label htmlFor={key} className="text-sm font-medium">
-          {label}
-        </label>
+        <Label htmlFor={fieldId}>{label}</Label>
         <Input
-          id={key}
+          id={fieldId}
           type={type}
           value={form?.[key] ?? ""}
           onChange={(e) => set(key, e.target.value)}
           aria-invalid={error ? true : undefined}
+          className={undefined}
           {...props}
         />
-        {error && (
+        {error ? (
           <p className="text-destructive text-sm" role="alert">
             {error}
           </p>
+        ) : (
+          helper && (
+            <p className="text-muted-foreground text-xs" id={`${fieldId}-helper`}>
+              {helper}
+            </p>
+          )
         )}
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-          {saved && (
-            <Badge variant="secondary" className="gap-1">
-              <CheckCircle2 className="size-3" /> Saved
-            </Badge>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+        <p className="text-muted-foreground text-sm">
           Configure kitchen details, delivery zones, cutoff times for order changes, and the pickup
           window.
         </p>
@@ -184,11 +196,18 @@ export default function SettingsPage() {
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-4 w-72" />
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="flex flex-col gap-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-9 w-full" />
+          <CardContent className="flex flex-col gap-6">
+            {Array.from({ length: 3 }).map((_, section) => (
+              <div key={section} className="flex flex-col gap-4">
+                <Skeleton className="h-4 w-28" />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <div key={i} className="flex flex-col gap-2">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-9 w-full" />
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </CardContent>
@@ -198,21 +217,30 @@ export default function SettingsPage() {
       {!loading && loadError && (
         <Card>
           <CardHeader>
-            <CardTitle>Couldn&apos;t load settings</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <CircleAlert className="text-destructive size-5" aria-hidden />
+              Couldn&apos;t load settings
+            </CardTitle>
             <CardDescription>{loadError}</CardDescription>
           </CardHeader>
+          <CardFooter>
+            <Button variant="outline" onClick={() => window.location.reload()}>
+              Try again
+            </Button>
+          </CardFooter>
         </Card>
       )}
 
       {!loading && !loadError && form && (
         <form onSubmit={onSubmit}>
           <Card>
-            <CardHeader>
+            <CardHeader className="pb-2">
               <CardTitle>Store settings</CardTitle>
               <CardDescription>
                 Changes apply immediately to the storefront once saved.
               </CardDescription>
             </CardHeader>
+
             <CardContent className="flex flex-col gap-6">
               {formError && (
                 <p className="text-destructive text-sm" role="alert">
@@ -220,56 +248,90 @@ export default function SettingsPage() {
                 </p>
               )}
 
-              <div className="flex flex-col gap-2">
-                <label htmlFor="delivery_suburbs" className="text-sm font-medium">
-                  Delivery suburbs
-                </label>
-                <textarea
-                  id="delivery_suburbs"
-                  className="border-input bg-transparent dark:bg-input/30 flex min-h-32 w-full rounded-md border px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none"
-                  placeholder={"One suburb per line, e.g.\nParramatta\nHarris Park"}
-                  value={form.suburbsText}
-                  onChange={(e) => set("suburbsText", e.target.value)}
-                  aria-invalid={fieldError("delivery_suburbs") ? true : undefined}
-                />
-                <p className="text-muted-foreground text-xs">One suburb per line.</p>
-                {fieldError("delivery_suburbs") && (
-                  <p className="text-destructive text-sm" role="alert">
-                    {fieldError("delivery_suburbs")}
-                  </p>
-                )}
-              </div>
+              {/* Delivery area — the suburbs the kitchen curates, one per line. */}
+              <section aria-labelledby="settings-delivery-heading" className="flex flex-col gap-4">
+                <h2 id="settings-delivery-heading" className="text-base font-semibold">
+                  Delivery area
+                </h2>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="delivery_suburbs">Delivery suburbs</Label>
+                  <Textarea
+                    id="delivery_suburbs"
+                    placeholder={"One suburb per line, e.g.\nParramatta\nHarris Park"}
+                    className="min-h-32 max-h-80"
+                    rows={12}
+                    value={form.suburbsText}
+                    onChange={(e) => set("suburbsText", e.target.value)}
+                    aria-invalid={fieldError("delivery_suburbs") ? true : undefined}
+                  />
+                  {fieldError("delivery_suburbs") ? (
+                    <p className="text-destructive text-sm" role="alert">
+                      {fieldError("delivery_suburbs")}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground text-xs">
+                      One suburb per line. Customers see these as the delivery zone check.
+                    </p>
+                  )}
+                </div>
+              </section>
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                {renderField("order_cutoff_time", "Order cutoff time", "time")}
-                {renderField("pickup_start_time", "Pickup window start", "time")}
-                {renderField("pickup_end_time", "Pickup window end", "time")}
-              </div>
+              <Separator />
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                {renderField("store_phone", "Store phone", "tel", { autoComplete: "tel" })}
-                {renderField("store_phone_alternate", "Alternate phone", "tel")}
-                {renderField("store_email", "Store email", "email", { autoComplete: "email" })}
-                {renderField("pickup_map_url", "Pickup map URL", "url", {
-                  placeholder: "https://maps.example.com/…",
+              {/* Order and pickup windows — the times that gate when orders change. */}
+              <section aria-labelledby="settings-windows-heading" className="flex flex-col gap-4">
+                <h2 id="settings-windows-heading" className="text-base font-semibold">
+                  Order and pickup windows
+                </h2>
+                <p className="text-muted-foreground text-xs">
+                  Orders can&apos;t be changed after the cutoff time. Pickup runs between the start
+                  and end times.
+                </p>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {renderField("order_cutoff_time", "Order cutoff time", "time")}
+                  {renderField("pickup_start_time", "Pickup window start", "time")}
+                  {renderField("pickup_end_time", "Pickup window end", "time")}
+                </div>
+              </section>
+
+              <Separator />
+
+              {/* Contact and pickup point — where customers find the kitchen. */}
+              <section aria-labelledby="settings-contact-heading" className="flex flex-col gap-4">
+                <h2 id="settings-contact-heading" className="text-base font-semibold">
+                  Contact and pickup point
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {renderField("store_phone", "Store phone", "tel", { autoComplete: "tel" })}
+                  {renderField("store_phone_alternate", "Alternate phone", "tel")}
+                  {renderField("store_email", "Store email", "email", { autoComplete: "email" })}
+                  {renderField("pickup_map_url", "Pickup map URL", "url", {
+                    placeholder: "https://maps.example.com/…",
+                  })}
+                </div>
+                {renderField("pickup_address", "Pickup address", "text", {
+                  autoComplete: "street-address",
                 })}
-              </div>
-
-              {renderField("pickup_address", "Pickup address", "text", {
-                autoComplete: "street-address",
-              })}
-
-              <div className="flex items-center gap-3">
-                <Button type="submit" disabled={saving}>
-                  {saving ? "Saving…" : "Save settings"}
-                </Button>
-                {saved && (
-                  <span className="text-muted-foreground text-sm" role="status">
-                    Settings updated.
-                  </span>
-                )}
-              </div>
+              </section>
             </CardContent>
+
+            <CardFooter className="flex items-center gap-3">
+              <Button type="submit" disabled={saving} className="active:translate-y-px">
+                {saving ? (
+                  <>
+                    <Loader2 className="motion-safe:size-4 motion-safe:animate-spin" aria-hidden />
+                    Saving…
+                  </>
+                ) : (
+                  "Save settings"
+                )}
+              </Button>
+              {saved && (
+                <span className="text-muted-foreground text-sm" role="status">
+                  Settings updated.
+                </span>
+              )}
+            </CardFooter>
           </Card>
         </form>
       )}

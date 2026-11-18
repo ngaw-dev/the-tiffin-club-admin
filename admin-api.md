@@ -11,7 +11,8 @@ POST /api/v1/admin/login      { "email": "...", "password": "..." }  → { "data
 ```
 
 Local test account: `staff@admin.com` / `password`.
-POST /api/v1/admin/logout     (Bearer token)                        → deletes the current token
+POST /api/v1/admin/logout (Bearer token) → deletes the current token
+
 ```
 
 All other endpoints require `Authorization: Bearer <token>` and return **401** without it, **403** if the account is not on the allowlist.
@@ -75,3 +76,4 @@ Refunds / marking payments failed are not supported.
 - Payment records are immutable — no edit/refund/delete/fail endpoints, by design (ADR: `docs/adr/0001-payments-are-immutable.md`).
 - The cancel block applies to the admin API; the customer token endpoints are governed by the same ADR.
 - Tests: `tests/Feature/AdminApiTest.php`.
+```

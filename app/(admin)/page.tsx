@@ -146,7 +146,7 @@ export default function DashboardPage() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground text-sm tabular-nums">{today}</p>
+        <p className="text-muted-foreground text-sm tabular-nums">Today {today}</p>
       </div>
       <p className="text-muted-foreground -mt-4 text-sm">
         Today at a glance: the menu, the ordering window, open orders, and payments taken.
@@ -195,13 +195,11 @@ export default function DashboardPage() {
               <p className="text-2xl font-bold">No cutoff set</p>
             ) : (
               <>
-                <p className="text-2xl font-bold tabular-nums">
+                <p className="flex items-center gap-2 text-2xl font-bold tabular-nums">
                   <Badge variant={orderingOpen ? "default" : "secondary"}>
                     {orderingOpen ? "Open" : "Closed"}
-                  </Badge>{" "}
-                  <span className="text-muted-foreground text-base font-medium tabular-nums">
-                    closes {cutoff}
-                  </span>
+                  </Badge>
+                  {cutoff}
                 </p>
                 <p className="text-muted-foreground text-sm tabular-nums">
                   {settings?.pickup_start_time && settings?.pickup_end_time
@@ -243,14 +241,16 @@ export default function DashboardPage() {
               <Skeleton className="h-8 w-24" />
             ) : (
               <>
-                <p className="text-2xl font-bold">
+                <p className="text-2xl font-bold tabular-nums">
+                  {menu.items.length} item{menu.items.length === 1 ? "" : "s"}
+                </p>
+                <p className="flex items-center gap-2 text-sm">
                   <Badge variant={isMenuPublished(menu) ? "default" : "secondary"}>
                     {isMenuPublished(menu) ? "Published" : "Draft"}
                   </Badge>
-                </p>
-                <p className="text-muted-foreground text-sm tabular-nums">
-                  {menu.items.length} item{menu.items.length === 1 ? "" : "s"}, cutoff{" "}
-                  {menu.cutoff_time ?? "global setting"}
+                  <span className="text-muted-foreground tabular-nums">
+                    {menu.cutoff_time ? `closes ${menu.cutoff_time}` : "cutoff from settings"}
+                  </span>
                 </p>
               </>
             )}
@@ -261,16 +261,11 @@ export default function DashboardPage() {
       {/* Signature: today's menu as a ledger. The main carries the card; extras sit as a ruled price list. */}
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Today&apos;s menu</CardTitle>
-            {menu !== null && (
-              <Badge variant={isMenuPublished(menu) ? "default" : "secondary"}>
-                {isMenuPublished(menu) ? "Published" : "Draft"}
-              </Badge>
-            )}
-          </div>
+          <CardTitle>Today&apos;s menu</CardTitle>
           <CardDescription className="tabular-nums">
-            {menu !== null ? `${today} · cutoff ${menu.cutoff_time ?? "global setting"}` : today}
+            {menu !== null
+              ? `${today} · ${menu.cutoff_time ? `closes ${menu.cutoff_time}` : "cutoff from settings"}`
+              : today}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

@@ -1,0 +1,9 @@
+.git
+.scratch
+node_modules
+.next
+.env
+.env.*
+!.env.docker.example
+npm-debug.log*
+pnpm-debug.log*

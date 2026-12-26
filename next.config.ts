@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
+  allowedDevOrigins: ["the-tiffin-club-admin-dev.amolw.fyi"],
   /* config options here */
   experimental: {
     agentFeedback: true,

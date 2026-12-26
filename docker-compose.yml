@@ -1,0 +1,54 @@
+# Per-project Next.js stack (minimal) — prod `web` + profile-gated `dev`.
+#
+# Usage (from your Next.js project root), copying this file there as docker-compose.yml:
+#   docker compose up -d --build             # web (prod, standalone output)
+#   docker compose --profile dev up -d dev   # dev server with hot reload
+#
+# Expects a sibling Dockerfile in the project (copy from ~/docker/docker/nextjs/):
+#   multi-stage deps -> dev (bind-mount friendly, WATCHPACK_POLLING) -> builder
+#   (next build, output: "standalone") -> runner (node server.js, unprivileged)
+#
+# Prereqs:
+#   - next.config.ts sets output: "standalone" and allowedDevOrigins for the
+#     <project>-dev.amolw.fyi vhost, and package.json carries the dev profile
+#     scripts (homelab-dev patches all of these automatically)
+#   - APP_PORT and APP_DEV_PORT set in .env (homelab-dev writes them)
+#
+# Host access: web -> 127.0.0.1:${APP_PORT}, dev -> 127.0.0.1:${APP_DEV_PORT};
+# the edge nginx (system nginx) is the only public entry point.
+
+services:
+  web:
+    build:
+      context: .
+      target: runner
+    ports:
+      # app listens on 3000 inside the container (server.js built-in);
+      # host port comes from APP_PORT (.env)
+      - "127.0.0.1:${APP_PORT}:3000"
+    restart: unless-stopped
+    healthcheck:
+      # CMD-SHELL: wget is exec'd by a shell inside the container
+      test: ["CMD-SHELL", "wget --spider -q http://127.0.0.1:3000/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      target: dev
+    ports:
+      - "127.0.0.1:${APP_DEV_PORT}:3000"
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - .:/app
+      - dev_node_modules:/app/node_modules
+      - dev_next_cache:/app/.next
+
+volumes:
+  dev_node_modules:
+  dev_next_cache:
